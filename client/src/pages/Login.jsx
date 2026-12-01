@@ -24,6 +24,7 @@ export default function Login() {
   return (
     <section className="card narrow">
       <h1>Log in</h1>
+      <p>Find campus study groups, plan sessions, share resources, and stay connected with classmates in one place.</p>
       <form onSubmit={submit} className="stack">
         <input
           type="email"
