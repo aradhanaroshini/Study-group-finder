@@ -1,0 +1,174 @@
+/* Design rules: Comic Sans everywhere, solid flat colors, the attached blue/mint/cream palette, 2px solid borders,
+   hard-offset shadows. No gradients anywhere. */
+
+:root {
+  --palette-blue: #647fbc;
+  --palette-slate: #91adc6;
+  --palette-mint: #aed6cf;
+  --palette-cream: #fafdd6;
+  --bg: var(--palette-cream);
+  --paper: #ffffff;
+  --ink: #24334a;
+  --line: #24334a;
+  --accent: var(--palette-blue);
+  --mint: var(--palette-mint);
+  --sun: var(--palette-cream);
+  --coral: #cf7772;
+  --sky: var(--palette-slate);
+  font-family: "Comic Sans MS", "Comic Sans", cursive;
+}
+
+* { box-sizing: border-box; }
+
+body,
+button,
+input,
+select,
+textarea,
+label,
+legend,
+h1, h2, h3, h4,
+p, span, small, b, li, td, th, a {
+  font-family: "Comic Sans MS", "Comic Sans", cursive;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+a { color: var(--ink); }
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px;
+  background: var(--accent);
+  color: #fff;
+  border-bottom: 2px solid var(--line);
+}
+.topbar a { color: #fff; font-weight: bold; text-decoration: none; }
+.topbar .brand { font-size: 1.3em; }
+
+.container { max-width: 1040px; margin: 24px auto; padding: 0 16px; }
+
+.card {
+  background: var(--paper);
+  border: 2px solid var(--line);
+  box-shadow: 4px 4px 0 var(--line);
+  padding: 16px;
+  margin-bottom: 20px;
+  border-radius: 6px;
+}
+.narrow { max-width: 440px; margin: 0 auto 20px; }
+.narrow-wide { max-width: 640px; margin: 0 auto 20px; }
+
+.cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+}
+.group-card { display: block; text-decoration: none; margin: 0; }
+.group-card:hover { background: #f2f7f5; }
+
+.two-col {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+}
+
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.scroll { overflow-x: auto; }
+.plain { list-style: none; padding: 0; margin: 0; }
+.plain li { padding: 6px 0; border-bottom: 2px dashed #ddd; }
+.member-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+input, select, textarea {
+  padding: 8px;
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1rem;
+}
+textarea { width: 100%; }
+
+.btn {
+  padding: 8px 14px;
+  border: 2px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 var(--line);
+  cursor: pointer;
+  font-size: 1rem;
+}
+.btn:hover { background: var(--sun); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--mint); }
+.btn.danger { background: var(--coral); }
+.btn.small { padding: 4px 8px; font-size: 0.85rem; }
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  margin: 2px 4px 2px 0;
+  border: 2px solid var(--line);
+  background: var(--sun);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.banner {
+  background: var(--sun);
+  border: 2px solid var(--line);
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: 4px;
+}
+
+.error { color: #d63031; font-weight: bold; }
+.ok { color: #386e64; font-weight: bold; }
+.online { color: #386e64; }
+.offline { color: #718096; }
+
+.chat {
+  height: 300px;
+  overflow-y: auto;
+  border: 2px solid var(--line);
+  padding: 8px;
+  background: #fafafa;
+  border-radius: 4px;
+}
+.chat p { margin: 4px 0; }
+.mention { background: var(--sky); font-weight: bold; padding: 0 3px; border-radius: 3px; }
+
+/* Availability grid */
+.avail { border-collapse: collapse; margin-bottom: 10px; }
+.avail th, .avail td { padding: 0; text-align: center; }
+.avail td:first-child { padding-right: 8px; font-size: 0.8rem; white-space: nowrap; }
+.slot {
+  width: 44px;
+  height: 28px;
+  border: 1px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0;
+}
+.slot.lvl-1 { background: #e5eef3; }
+.slot.lvl-2 { background: #aed6cf; }
+.slot.lvl-3 { background: var(--mint); }
+.slot.mine { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+fieldset {
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  padding: 10px;
+}
