@@ -167,3 +167,4 @@ study-group-finder/
     └── utils/                Campus rules, email, calendar, URL helpers
 ```
 # Study-group-finder
+# Study-group-finder
