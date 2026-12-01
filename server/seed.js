@@ -1,5 +1,5 @@
 // Fills the database with sample data.  Run: npm run seed
-require('dotenv').config();
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const User = require('./models/User');
@@ -7,10 +7,12 @@ const StudyGroup = require('./models/StudyGroup');
 const Message = require('./models/Message');
 const Beacon = require('./models/Beacon');
 const Report = require('./models/Report');
+const ModerationLog = require('./models/ModerationLog');
+const Notification = require('./models/Notification');
 
 (async () => {
   await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/study_groups');
-  await Promise.all([User, StudyGroup, Message, Beacon, Report].map((M) => M.deleteMany({})));
+  await Promise.all([User, StudyGroup, Message, Beacon, Report, ModerationLog, Notification].map((M) => M.deleteMany({})));
 
   const passwordHash = await bcrypt.hash('password123', 10);
   const [arjun, priya] = await User.create([

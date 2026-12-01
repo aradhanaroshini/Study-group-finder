@@ -9,6 +9,10 @@ const beaconSchema = new mongoose.Schema(
     seatsOpen: { type: Number, min: 0, default: 0 },
     note: { type: String, maxlength: 200, default: '' },
     expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
+    moderationStatus: { type: String, enum: ['active', 'flagged', 'removed'], default: 'active' },
+    moderationReason: { type: String, maxlength: 500, default: '' },
+    moderatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    moderatedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

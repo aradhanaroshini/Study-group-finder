@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
@@ -15,6 +16,7 @@ export default function Profile() {
     gradYear: user.gradYear || '',
     courses: (user.courses || []).join(', '),
     studyStyles: user.studyStyles || [],
+    emailNotifications: user.emailNotifications !== false,
   });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -50,6 +52,19 @@ export default function Profile() {
 
   const reliable = user.sessionsAttended >= 5;
 
+  if (user.role === 'admin') {
+    return (
+      <section className="card narrow-wide">
+        <h1>Moderator profile</h1>
+        <p><b>Username:</b> @{user.username}</p>
+        <p><b>Account:</b> Administrator</p>
+        <p><b>Email:</b> {user.email}</p>
+        <p>This account moderates study groups and live study beacons.</p>
+        <Link className="btn primary" to="/admin">Open moderation dashboard</Link>
+      </section>
+    );
+  }
+
   return (
     <section className="card narrow-wide">
       <h1>@{user.username}</h1>
@@ -78,6 +93,11 @@ export default function Profile() {
         </div>
         <input placeholder="Enrolled courses (CS 101, MA 204)" value={form.courses}
           onChange={(e) => setForm({ ...form, courses: e.target.value })} />
+        <label className="row">
+          <input type="checkbox" checked={form.emailNotifications}
+            onChange={(e) => setForm({ ...form, emailNotifications: e.target.checked })} />
+          Email me about group changes and host reminders
+        </label>
         <fieldset className="stack">
           <legend>Study style</legend>
           {STYLES.map((s) => (

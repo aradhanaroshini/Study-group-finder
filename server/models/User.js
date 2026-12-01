@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { USERNAME_RE, isCampusEmail } = require('../utils/campus');
+const { USERNAME_RE, EMAIL_RE, isCampusEmail } = require('../utils/campus');
 
 const STYLES = ['Quiet Co-working', 'Whiteboard Problem-Solving', 'Flashcard Quizzing', 'Exam Prep'];
 
@@ -19,7 +19,12 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      validate: { validator: isCampusEmail, message: 'Use a campus email address' },
+      validate: {
+        validator: function (email) {
+          return this.role === 'admin' ? EMAIL_RE.test(String(email || '')) : isCampusEmail(email);
+        },
+        message: 'Use a valid email address (student accounts must use a campus email)',
+      },
     },
     passwordHash: { type: String, required: true, select: false },
     nickname: { type: String, required: true, trim: true, maxlength: 30 },
@@ -30,7 +35,9 @@ const userSchema = new mongoose.Schema(
     gradYear: Number,
     courses: [{ type: String, uppercase: true, trim: true }],
     studyStyles: [{ type: String, enum: STYLES }],
+    role: { type: String, enum: ['user', 'admin'], default: 'user' },
     verified: { type: Boolean, default: false },
+    emailNotifications: { type: Boolean, default: true },
     verifyCodeHash: { type: String, select: false },
     verifyCodeExpires: { type: Date, select: false },
     resetCodeHash: { type: String, select: false },
@@ -60,6 +67,8 @@ function toPublic(u, { self = false } = {}) {
     return {
       ...base,
       email: u.email,
+      role: u.role || 'user',
+      emailNotifications: u.emailNotifications !== false,
       legalName: u.legalName,
       hideLegalName: u.hideLegalName,
       blockedUsers: u.blockedUsers,

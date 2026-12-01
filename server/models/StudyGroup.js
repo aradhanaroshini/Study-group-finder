@@ -32,6 +32,7 @@ const studyGroupSchema = new mongoose.Schema(
     goal: { type: String, enum: GOALS, default: 'General Study' },
     host: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     joinMode: { type: String, enum: ['instant', 'request'], default: 'instant' },
+    joinCodeHash: { type: String, select: false, default: '' },
     maxSpots: { type: Number, min: 2, max: 50, default: 6 },
     members: [
       {
@@ -48,6 +49,13 @@ const studyGroupSchema = new mongoose.Schema(
     },
     startsAt: Date,
     onlineLink: { type: String, default: '' },
+    whatsappGroupId: { type: String, default: '' },
+    whatsappInviteLink: { type: String, default: '' },
+    whatsappStatus: { type: String, enum: ['none', 'creating', 'ready', 'failed'], default: 'none' },
+    moderationStatus: { type: String, enum: ['active', 'flagged', 'removed'], default: 'active' },
+    moderationReason: { type: String, maxlength: 500, default: '' },
+    moderatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    moderatedAt: { type: Date, default: null },
     pinnedAnnouncement: { type: String, default: '', maxlength: 500 },
     resources: [
       {

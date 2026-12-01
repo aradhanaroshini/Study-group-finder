@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import { api, connectSocket } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const HOURS = Array.from({ length: 14 }, (_, i) => i + 8); // 8:00 to 21:00
+const BUILDINGS = ['Library Floor 1', 'Library Floor 2', 'Library Floor 3', 'Student Union', 'Engineering Atrium', 'Campus Cafe', 'Off campus'];
+const localDateTime = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 16);
+};
 const STYLES_LINE = (list = []) => list.join(', ') || 'No style set';
 
 export default function GroupDetail() {
   const { id } = useParams();
+  const location = useLocation();
   const { token, user } = useAuth();
   const socketRef = useRef(null);
 
@@ -20,6 +28,12 @@ export default function GroupDetail() {
   const [draft, setDraft] = useState('');
   const [mySlots, setMySlots] = useState(new Set());
   const [announcement, setAnnouncement] = useState('');
+  const [joinCode, setJoinCode] = useState(location.state?.joinCode || '');
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [reminderMessage, setReminderMessage] = useState('');
+  const [notice, setNotice] = useState('');
+  const [showEdit, setShowEdit] = useState(false);
+  const [editForm, setEditForm] = useState({ title: '', startsAt: '', building: 'Library Floor 1', roomNote: '', onlineLink: '' });
   const [resource, setResource] = useState({ title: '', url: '', kind: 'Other' });
   const [attendance, setAttendance] = useState(new Set());
 
@@ -27,6 +41,13 @@ export default function GroupDetail() {
     const d = await api(`/groups/${id}`, { token });
     setData(d);
     setAnnouncement(d.group.pinnedAnnouncement || '');
+    setEditForm({
+      title: d.group.title || '',
+      startsAt: localDateTime(d.group.startsAt),
+      building: d.group.location?.building || 'Library Floor 1',
+      roomNote: d.group.location?.roomNote || '',
+      onlineLink: d.group.onlineLink || '',
+    });
     setMySlots(new Set(
       d.group.availability.filter((a) => String(a.user) === String(user._id)).map((a) => `${a.day}-${a.hour}`)
     ));
@@ -71,6 +92,12 @@ export default function GroupDetail() {
     socket.on('group:announcement', ({ groupId, text }) => {
       if (groupId === id) setAnnouncement(text);
     });
+    socket.on('group:moderation', ({ groupId, status }) => {
+      if (groupId !== id || status === 'active') return;
+      setChatStatus('unavailable');
+      setError('This group is unavailable while it is under moderation.');
+      socket.disconnect();
+    });
 
     return () => {
       socket.disconnect();
@@ -78,6 +105,14 @@ export default function GroupDetail() {
       setChatStatus('connecting');
     };
   }, [id, isMember, token]);
+
+  useEffect(() => {
+    if (data?.group?.whatsappStatus !== 'creating') return;
+    const timer = setInterval(() => {
+      api(`/groups/${id}`, { token }).then(setData).catch(() => {});
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [data?.group?.whatsappStatus, id, token]);
 
   const act = async (fn) => {
     setError('');
@@ -89,12 +124,42 @@ export default function GroupDetail() {
     }
   };
 
-  const join = () => act(() => api(`/groups/${id}/join`, { method: 'POST', token }));
+  const join = () => act(() => api(`/groups/${id}/join`, {
+    method: 'POST', token, body: data?.group?.joinMode === 'request' ? { joinCode: joinCodeInput } : {},
+  }));
   const leave = () => act(() => api(`/groups/${id}/leave`, { method: 'POST', token }));
   const decide = (uid, approve) =>
     act(() => api(`/groups/${id}/requests/${uid}`, { method: 'POST', body: { approve }, token }));
   const saveAnnouncement = () =>
     act(() => api(`/groups/${id}`, { method: 'PUT', body: { pinnedAnnouncement: announcement }, token }));
+  const saveGroupDetails = async (e) => {
+    e.preventDefault();
+    const { building, roomNote, startsAt, ...rest } = editForm;
+    await act(() => api(`/groups/${id}`, {
+      method: 'PUT', token,
+      body: { ...rest, startsAt: startsAt ? new Date(startsAt).toISOString() : null, location: { building, roomNote } },
+    }));
+    setShowEdit(false);
+  };
+  const createWhatsApp = () => act(() => api(`/groups/${id}/whatsapp`, { method: 'POST', token }));
+  const generateJoinCode = async () => {
+    setError('');
+    try {
+      const result = await api(`/groups/${id}/join-code`, { method: 'POST', token });
+      setJoinCode(result.joinCode);
+    } catch (err) { setError(err.message); }
+  };
+  const sendReminder = async () => {
+    setError('');
+    setNotice('');
+    try {
+      const result = await api(`/groups/${id}/reminders`, {
+        method: 'POST', token, body: { message: reminderMessage },
+      });
+      setNotice(result.message);
+      setReminderMessage('');
+    } catch (err) { setError(err.message); }
+  };
   const addResource = (e) => {
     e.preventDefault();
     act(async () => {
@@ -206,14 +271,83 @@ export default function GroupDetail() {
         )}
 
         <div className="row">
-          {!isMember && !viewer.isPending && <button className="btn primary" onClick={join}>Join group</button>}
+          {!isMember && !viewer.isPending && group.joinMode === 'instant' && <button className="btn primary" onClick={join}>Join group</button>}
+          {!isMember && !viewer.isPending && group.joinMode === 'request' && (
+            <span className="row">
+              <input placeholder="Group request code" autoComplete="off" value={joinCodeInput}
+                onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())} />
+              <button className="btn primary" onClick={join}>Request to join</button>
+            </span>
+          )}
           {viewer.isPending && <span className="badge">Request sent, waiting for the host</span>}
           {isMember && !isHost && <button className="btn danger small" onClick={leave}>Leave group</button>}
           {isMember && group.startsAt && (
             <button className="btn small" onClick={downloadIcs}>Download .ics invite</button>
           )}
+          {isHost && <button className="btn small" onClick={() => setShowEdit((v) => !v)}>{showEdit ? 'Close edit' : 'Edit details'}</button>}
         </div>
+        {isHost && group.joinMode === 'request' && (
+          <div className="banner">
+            <b>Request-to-join code</b>
+            {joinCode ? (
+              <p>Share this code with students you want to allow to request access: <code>{joinCode}</code>{' '}
+                <button type="button" className="btn small" onClick={() => navigator.clipboard?.writeText(joinCode)}>Copy</button>
+              </p>
+            ) : <p>The code is shown only when generated. Generate a new code if you need to share one.</p>}
+            <button type="button" className="btn small" onClick={generateJoinCode}>
+              {joinCode ? 'Replace request code' : 'Generate request code'}
+            </button>
+          </div>
+        )}
+        {showEdit && isHost && (
+          <form className="stack card" onSubmit={saveGroupDetails}>
+            <h3>Edit group details</h3>
+            <input required maxLength={100} placeholder="Group title" value={editForm.title}
+              onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} />
+            <div className="row">
+              <input type="datetime-local" value={editForm.startsAt}
+                onChange={(e) => setEditForm({ ...editForm, startsAt: e.target.value })} />
+              <select value={editForm.building} onChange={(e) => setEditForm({ ...editForm, building: e.target.value })}>
+                {BUILDINGS.map((building) => <option key={building}>{building}</option>)}
+              </select>
+              <input placeholder="Room / table note" value={editForm.roomNote}
+                onChange={(e) => setEditForm({ ...editForm, roomNote: e.target.value })} />
+            </div>
+            <input placeholder="Online fallback link (optional)" value={editForm.onlineLink}
+              onChange={(e) => setEditForm({ ...editForm, onlineLink: e.target.value })} />
+            <button className="btn primary" type="submit">Save changes and notify members</button>
+          </form>
+        )}
+        <section className="banner">
+          <b>WhatsApp group</b>{' '}
+          {group.whatsappInviteLink ? (
+            <a className="btn small" href={group.whatsappInviteLink} target="_blank" rel="noreferrer">Join WhatsApp group</a>
+          ) : group.whatsappStatus === 'creating' ? (
+            <span>Creating group and waiting for its invite link…</span>
+          ) : isHost ? (
+            <button className="btn small" onClick={createWhatsApp} disabled={accepted.length > 8 || group.whatsappStatus === 'ready'}>
+              Create WhatsApp group
+            </button>
+          ) : (
+            <span>Host has not created the WhatsApp group yet.</span>
+          )}
+          <p><small>Requires Meta WhatsApp Groups API access for an Official Business Account; maximum 8 participants.</small></p>
+        </section>
       </section>
+
+      {isHost && (
+        <section className="card">
+          <h2>Send a reminder</h2>
+          <p>Send an in-app notification to all accepted members. Members who enabled email notifications also receive an email when SMTP is configured.</p>
+          <div className="stack">
+            <textarea rows={2} maxLength={500} placeholder="Optional message from the host" value={reminderMessage}
+              onChange={(e) => setReminderMessage(e.target.value)} />
+            <button className="btn primary" disabled={accepted.length < 2} onClick={sendReminder}>Send reminder to members</button>
+            {accepted.length < 2 && <small>At least one other accepted member is needed.</small>}
+            {notice && <p className="ok">{notice}</p>}
+          </div>
+        </section>
+      )}
 
       <div className="two-col">
         <section className="card">

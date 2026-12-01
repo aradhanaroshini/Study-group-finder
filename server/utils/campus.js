@@ -1,5 +1,6 @@
 // Campus email + username rules, shared by models and routes.
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function allowedDomains() {
   return (process.env.CAMPUS_EMAIL_DOMAINS || '.edu,.ac.in')
@@ -18,4 +19,4 @@ function isCampusEmail(email = '') {
   return allowedDomains().some((d) => host === d.replace(/^\./, '') || host.endsWith(d));
 }
 
-module.exports = { USERNAME_RE, isCampusEmail };
+module.exports = { USERNAME_RE, EMAIL_RE, isCampusEmail };

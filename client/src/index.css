@@ -172,3 +172,7 @@ fieldset {
   border-radius: 4px;
   padding: 10px;
 }
+
+.badge.flagged { background: #cf7772; }
+.badge.removed { background: #d7dce3; }
+.admin-log pre { overflow-x: auto; white-space: pre-wrap; }

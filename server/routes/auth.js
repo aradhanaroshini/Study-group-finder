@@ -48,7 +48,7 @@ router.post('/register', async (req, res) => {
       verifyCodeHash: await bcrypt.hash(code, 10),
       verifyCodeExpires: new Date(Date.now() + TEN_MIN),
     });
-    sendCode(user.email, code, 'verify your account');
+    await sendCode(user.email, code, 'verify your account');
     res.status(201).json({ message: 'Verification code sent', email: user.email });
   } catch (err) {
     if (err.code === 11000) {
@@ -93,7 +93,7 @@ router.post('/forgot', async (req, res) => {
       { _id: user._id },
       { $set: { resetCodeHash: await bcrypt.hash(code, 10), resetCodeExpires: new Date(Date.now() + TEN_MIN) } }
     );
-    sendCode(user.email, code, 'reset your password');
+    await sendCode(user.email, code, 'reset your password');
   }
   res.json({ message: 'If that account exists, a code was sent' });
 });
@@ -128,11 +128,14 @@ router.get('/me', auth, async (req, res) => {
 });
 
 router.put('/profile', auth, async (req, res) => {
-  const editable = ['nickname', 'legalName', 'hideLegalName', 'bio', 'major', 'gradYear', 'courses', 'studyStyles'];
+  const editable = ['nickname', 'legalName', 'hideLegalName', 'bio', 'major', 'gradYear', 'courses', 'studyStyles', 'emailNotifications'];
   const update = {};
   editable.forEach((k) => {
     if (req.body[k] !== undefined) update[k] = req.body[k];
   });
+  if (update.emailNotifications !== undefined && typeof update.emailNotifications !== 'boolean') {
+    return res.status(400).json({ message: 'emailNotifications must be a boolean' });
+  }
   if (update.studyStyles !== undefined) {
     if (!Array.isArray(update.studyStyles)) return res.status(400).json({ message: 'studyStyles must be an array' });
     update.studyStyles = update.studyStyles.filter((s) => User.STYLES.includes(s));

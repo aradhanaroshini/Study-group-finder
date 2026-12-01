@@ -37,11 +37,12 @@ module.exports = function registerChat(io) {
   });
 
   io.on('connection', (socket) => {
+    socket.join(`user:${socket.userId}`);
     socket.joinedGroups = new Set();
 
     socket.on('group:join', async ({ groupId }, ack) => {
       const group = await StudyGroup.findById(groupId).lean();
-      const isMember = group?.members.some((m) => String(m.user) === socket.userId && m.status === 'member');
+      const isMember = group && !['flagged', 'removed'].includes(group.moderationStatus) && group.members.some((m) => String(m.user) === socket.userId && m.status === 'member');
       if (!isMember) return ack?.({ error: 'Not a member of this group' });
 
       const user = await User.findById(socket.userId).select('nickname');
@@ -61,6 +62,11 @@ module.exports = function registerChat(io) {
     socket.on('group:message', async ({ groupId, body }, ack) => {
       const text = String(body || '').trim().slice(0, 1000);
       if (!text || !socket.joinedGroups.has(groupId)) return ack?.({ error: 'Cannot send that message' });
+
+      const group = await StudyGroup.findById(groupId).select('moderationStatus');
+      if (!group || ['flagged', 'removed'].includes(group.moderationStatus)) {
+        return ack?.({ error: 'This group is unavailable while it is under moderation' });
+      }
 
       // @mentions: @username tokens, stored lowercase
       const mentions = [...new Set((text.match(/@[a-z0-9_]{3,20}/gi) || []).map((m) => m.slice(1).toLowerCase()))];

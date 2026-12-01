@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, connectSocket } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -31,6 +31,8 @@ export default function Groups() {
     const data = await api(`/groups?${qs}`, { token });
     setGroups(data.groups);
   }, [filters, token]);
+  const loadGroupsRef = useRef(loadGroups);
+  useEffect(() => { loadGroupsRef.current = loadGroups; }, [loadGroups]);
 
   useEffect(() => {
     loadGroups().catch((err) => setError(err.message));
@@ -42,6 +44,7 @@ export default function Groups() {
     const socket = connectSocket(token);
     socket.on('beacon:new', (b) => setBeacons((prev) => [b, ...prev]));
     socket.on('beacon:removed', ({ id }) => setBeacons((prev) => prev.filter((b) => b._id !== id)));
+    socket.on('group:moderation', () => loadGroupsRef.current().catch((err) => setError(err.message)));
     return () => socket.disconnect();
   }, [token]);
 
@@ -77,7 +80,7 @@ export default function Groups() {
           location: { building, roomNote },
         },
       });
-      navigate(`/groups/${data.group._id}`);
+      navigate(`/groups/${data.group._id}`, { state: data.joinCode ? { joinCode: data.joinCode } : undefined });
     } catch (err) {
       setError(err.message);
     }

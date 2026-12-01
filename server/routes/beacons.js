@@ -7,7 +7,7 @@ router.use(auth);
 
 // Only live (unexpired) beacons
 router.get('/', async (req, res) => {
-  const beacons = await Beacon.find({ expiresAt: { $gt: new Date() } })
+  const beacons = await Beacon.find({ expiresAt: { $gt: new Date() }, moderationStatus: { $nin: ['flagged', 'removed'] } })
     .sort({ createdAt: -1 })
     .limit(30)
     .populate('author', 'nickname username');
